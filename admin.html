@@ -373,12 +373,35 @@
   try { $("#pin").value = sessionStorage.getItem("theme-pin") || ""; } catch (e) {}
   $("#pin").addEventListener("input", function () { try { sessionStorage.setItem("theme-pin", $("#pin").value); } catch (e) {} });
 
+  // Apps Script answers with an HTML page when the deploy is wrong: show its message
+  function readJson(r) {
+    return r.text().then(function (t) {
+      try { return JSON.parse(t); } catch (e) {
+        var doc = new DOMParser().parseFromString(t, "text/html");   // inert: nothing runs
+        doc.querySelectorAll("script,style").forEach(function (x) { x.remove(); });
+        var msg = ((doc.body && doc.body.textContent) || "").replace(/\s+/g, " ").trim().slice(0, 160);
+        throw new Error("Apps Script tema membalas halaman error (HTTP " + r.status + "): " + (msg || "kosong") + ". Cek Deploy → Manage deployments.");
+      }
+    });
+  }
   function post(payload) {
     payload.pin = $("#pin").value.trim();
     if (!payload.pin) return Promise.reject(new Error("Isi PIN admin dulu"));
-    // text/plain body keeps this a "simple" request that Apps Script accepts
-    return fetch(URL_, { method: "POST", body: JSON.stringify(payload) })
-      .then(function (r) { return r.json(); })
+    var req;
+    if (payload.action === "upload") {
+      // images are too big for a link: POST (text/plain keeps it a "simple" request)
+      req = fetch(URL_, { method: "POST", body: JSON.stringify(payload) });
+    } else {
+      // save / create / delete go as GET, the same way the website reads the theme
+      var q = "action=" + encodeURIComponent(payload.action) +
+        "&pin=" + encodeURIComponent(payload.pin) +
+        "&campaign=" + encodeURIComponent(payload.campaign || "") +
+        (payload.theme ? "&theme=" + encodeURIComponent(JSON.stringify(payload.theme)) : "") +
+        "&_cb=" + Date.now();
+      req = fetch(URL_ + (URL_.indexOf("?") > -1 ? "&" : "?") + q, { cache: "no-store" });
+    }
+    return req
+      .then(readJson)
       .then(function (j) { if (!j.ok) throw new Error(j.error || "Gagal"); return j; });
   }
 
@@ -482,7 +505,7 @@
   function refreshList() {
     if (!URL_) return Promise.resolve();
     return fetch(URL_ + (URL_.indexOf("?") > -1 ? "&" : "?") + "list=1&_cb=" + Date.now(), { cache: "no-store" })
-      .then(function (r) { return r.json(); })
+      .then(readJson)
       .then(function (j) {
         var list = j.campaigns || [{ slug: "", name: "Campaign utama" }];
         if (!list.some(function (c) { return c.slug === campaign; })) list.push({ slug: campaign, name: campaign + " (belum disimpan)" });
@@ -501,7 +524,7 @@
     if (!URL_) { fill({}); return; }
     status("Memuat…");
     return fetch(URL_ + (URL_.indexOf("?") > -1 ? "&" : "?") + "campaign=" + encodeURIComponent(campaign) + "&_cb=" + Date.now(), { cache: "no-store" })
-      .then(function (r) { return r.json(); })
+      .then(readJson)
       .then(function (j) { saved = j.theme || {}; fill(saved); status("Campaign dimuat" + (j.updatedAt ? " · terakhir disimpan " + new Date(j.updatedAt).toLocaleString("id-ID") : ""), "ok"); })
       .catch(function (err) { fill({}); status("Tidak bisa memuat: " + err.message, "err"); });
   }

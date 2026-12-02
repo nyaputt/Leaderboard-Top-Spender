@@ -16,7 +16,7 @@ window.LEADERBOARD_CONFIG = {
         (ends with /exec). When this is filled in, it is used instead of
         sheetUrl. See apps-script/Code.gs for a ready-made script. */
          appsScriptUrl: "https://script.google.com/macros/s/AKfycbylb2RHtZFU8CNrgADDaAQLWlbr7aV8vm5c6vcO0TFdKIr5JLlM7ZSRiwjbOfxnYUxo/exec",
-         themeUrl: "https://script.google.com/macros/s/AKfycbxB71PR-MGe9DUuzJghhFrO3NwuImJ659xKbmWACZfEqhTwddb3ATk9bf_lFFXKAVcuPQ/exec",
+         themeUrl: "https://script.google.com/macros/s/AKfycbxjX2CnGLQHKNCbHqiBeNBYn99yAmyNII7GJlUzGAHUE4y4Z7mmezgjRm7DxzWMMs9fzQ/exec",
 
   /* 2) How often to re-read the sheet, in seconds. */
   refreshSeconds: 30,

@@ -384,6 +384,24 @@
       }
     });
   }
+  // GET the Apps Script; if the browser blocks the normal request ("Failed to fetch"),
+  // load it as a script instead (JSONP), which is not subject to those checks
+  var jsonpN = 0;
+  function jsonp(url) {
+    return new Promise(function (resolve, reject) {
+      var name = "__themeCb" + (++jsonpN) + "_" + Date.now();
+      var s = document.createElement("script");
+      var timer = setTimeout(function () { done(); reject(new Error("Apps Script tidak menjawab. Cek link themeUrl di js/config.js: " + URL_.slice(0, 60) + "…")); }, 20000);
+      function done() { clearTimeout(timer); delete window[name]; s.remove(); }
+      window[name] = function (j) { done(); resolve(j); };
+      s.onerror = function () { done(); reject(new Error("Link themeUrl tidak bisa dibuka (" + URL_.slice(0, 60) + "…). Cek link di js/config.js, harus diawali https:// dan diakhiri /exec")); };
+      s.src = url + "&callback=" + name;
+      document.head.appendChild(s);
+    });
+  }
+  function getJson(url) {
+    return fetch(url, { cache: "no-store" }).then(readJson, function () { return jsonp(url); });
+  }
   function post(payload) {
     payload.pin = $("#pin").value.trim();
     if (!payload.pin) return Promise.reject(new Error("Isi PIN admin dulu"));
@@ -398,7 +416,8 @@
         "&campaign=" + encodeURIComponent(payload.campaign || "") +
         (payload.theme ? "&theme=" + encodeURIComponent(JSON.stringify(payload.theme)) : "") +
         "&_cb=" + Date.now();
-      req = fetch(URL_ + (URL_.indexOf("?") > -1 ? "&" : "?") + q, { cache: "no-store" });
+      return jsonp(URL_ + (URL_.indexOf("?") > -1 ? "&" : "?") + q)   // JSONP: runs exactly once
+        .then(function (j) { if (!j.ok) throw new Error(j.error || "Gagal"); return j; });
     }
     return req
       .then(readJson)
@@ -504,8 +523,7 @@
 
   function refreshList() {
     if (!URL_) return Promise.resolve();
-    return fetch(URL_ + (URL_.indexOf("?") > -1 ? "&" : "?") + "list=1&_cb=" + Date.now(), { cache: "no-store" })
-      .then(readJson)
+    return getJson(URL_ + (URL_.indexOf("?") > -1 ? "&" : "?") + "list=1&_cb=" + Date.now())
       .then(function (j) {
         var list = j.campaigns || [{ slug: "", name: "Campaign utama" }];
         if (!list.some(function (c) { return c.slug === campaign; })) list.push({ slug: campaign, name: campaign + " (belum disimpan)" });
@@ -523,8 +541,7 @@
     history.replaceState(null, "", campaign ? "?c=" + encodeURIComponent(campaign) : location.pathname);
     if (!URL_) { fill({}); return; }
     status("Memuat…");
-    return fetch(URL_ + (URL_.indexOf("?") > -1 ? "&" : "?") + "campaign=" + encodeURIComponent(campaign) + "&_cb=" + Date.now(), { cache: "no-store" })
-      .then(readJson)
+    return getJson(URL_ + (URL_.indexOf("?") > -1 ? "&" : "?") + "campaign=" + encodeURIComponent(campaign) + "&_cb=" + Date.now())
       .then(function (j) { saved = j.theme || {}; fill(saved); status("Campaign dimuat" + (j.updatedAt ? " · terakhir disimpan " + new Date(j.updatedAt).toLocaleString("id-ID") : ""), "ok"); })
       .catch(function (err) { fill({}); status("Tidak bisa memuat: " + err.message, "err"); });
   }

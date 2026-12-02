@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Dashboard Tema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+  <style>
+    :root {
+      --bg: #F4F0E8; --panel: #FFFDF9; --ink: #3B2A31; --muted: #8A7C74;
+      --line: rgba(59, 42, 49, .12); --accent: #563643; --accent-ink: #F2ECE0;
+      --ok: #4E8A63; --err: #B5544A; --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { background: var(--bg); color: var(--ink); font: 15px/1.45 "Jost", system-ui, sans-serif; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    .app { display: grid; grid-template-columns: minmax(340px, 420px) 1fr; height: 100vh; }
+    @media (max-width: 900px) { .app { grid-template-columns: 1fr; height: auto; } }
+
+    /* ---- side panel ---- */
+    .side { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
+    .top { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 12px; }
+    .top h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: .02em; }
+    .top h1 small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .pin { flex: 1; }
+    .btn { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; white-space: nowrap; transition: transform .15s, background .15s, border-color .15s; }
+    .btn:hover { border-color: var(--accent); }
+    .btn:active { transform: scale(.97); }
+    .btn--primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 500; }
+    .btn--primary:disabled { opacity: .5; cursor: default; }
+    .btn--sm { height: 32px; padding: 0 12px; font-size: 13px; }
+    .status { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+    .status.ok { color: var(--ok); } .status.err { color: var(--err); }
+    .dirty-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #D59B3B; margin-right: 6px; vertical-align: middle; }
+
+    .scroll { overflow-y: auto; padding: 6px 20px 40px; flex: 1; }
+    details { border-bottom: 1px solid var(--line); }
+    summary { list-style: none; cursor: pointer; padding: 16px 0; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; font-weight: 400; font-size: 20px; color: var(--muted); }
+    details[open] summary::after { content: "–"; }
+    .section { display: grid; gap: 14px; padding-bottom: 20px; }
+    .hint { font-size: 12.5px; color: var(--muted); margin: -6px 0 0; }
+
+    label.field { display: grid; gap: 6px; font-size: 13.5px; }
+    .input { height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; width: 100%; }
+    textarea.input { height: auto; min-height: 72px; padding: 10px 12px; resize: vertical; }
+    .input:focus { outline: 2px solid rgba(86, 54, 67, .25); border-color: var(--accent); }
+
+    /* colors */
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+    .preset { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 13px; }
+    .preset:hover { border-color: var(--accent); }
+    .preset i { display: flex; } .preset i b { width: 14px; height: 14px; border-radius: 50%; margin-left: -4px; border: 2px solid #fff; }
+    .preset i b:first-child { margin-left: 0; }
+    .colors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .color { display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .color input[type=color] { width: 40px; height: 40px; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 8px; }
+    .color input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+    .color input[type=color]::-webkit-color-swatch { border: 1px solid var(--line); border-radius: 8px; }
+    .color span { font-size: 12.5px; line-height: 1.2; }
+    .color input[type=text] { width: 100%; border: 0; padding: 0; font-size: 12.5px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; background: transparent; }
+    .color input[type=text]:focus { outline: none; color: var(--ink); }
+
+    /* images */
+    .img { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: start; }
+    .thumb { width: 72px; height: 72px; border-radius: 10px; border: 1px solid var(--line); background: #fff center/contain no-repeat; background-image: linear-gradient(45deg, #eee 25%, transparent 25%), linear-gradient(-45deg, #eee 25%, transparent 25%); }
+    .thumb.has { background-color: #fff; }
+    .img .meta { display: grid; gap: 6px; min-width: 0; }
+    .img .title { font-size: 13.5px; font-weight: 500; }
+    .img .row { flex-wrap: wrap; }
+    .file { position: relative; overflow: hidden; display: inline-flex; align-items: center; }
+    .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+    /* toggles */
+    .toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+    .switch { position: relative; width: 44px; height: 26px; flex: none; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch b { position: absolute; inset: 0; border-radius: 999px; background: #D8D0C6; transition: background .2s; cursor: pointer; }
+    .switch b::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+    .switch input:checked + b { background: var(--accent); }
+    .switch input:checked + b::after { transform: translateX(18px); }
+
+    /* ---- preview ---- */
+    .preview { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .preview__bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+    .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: #fff; border: 1px solid var(--line); }
+    .seg button { border: 0; background: none; height: 32px; padding: 0 14px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+    .seg button.on { background: var(--accent); color: var(--accent-ink); }
+    .stage { flex: 1; position: relative; overflow: hidden; display: grid; place-items: center; padding: 20px; min-height: 420px; }
+    .frame-wrap { position: relative; box-shadow: 0 20px 60px -20px rgba(59, 42, 49, .35); border-radius: 10px; overflow: hidden; background: #fff; }
+    .frame-wrap iframe { border: 0; display: block; transform-origin: 0 0; }
+    .preview a { color: var(--accent); font-size: 13px; }
+    .notice { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: #FBEFD9; font-size: 13px; }
+    .camp { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .camp select { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%233B2A31' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center; padding-right: 32px; font-weight: 500; }
+    .linkrow { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); min-width: 0; }
+    .linkrow a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn--danger { color: var(--err); }
+    code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: rgba(0,0,0,.05); padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ CONTROLS ============ -->
+  <aside class="side">
+    <div class="top">
+      <h1>Dashboard Campaign <small>Data, hadiah, warna, font, gambar dan teks</small></h1>
+      <div class="camp">
+        <select class="input" id="campaign" aria-label="Pilih campaign"><option value="">Campaign utama</option></select>
+        <button class="btn" id="newCampaign" title="Buat campaign baru">+ Baru</button>
+      </div>
+      <div class="linkrow">Link: <a id="campLink" href="index.html" target="_blank" rel="noopener">index.html</a>
+        <button class="btn btn--sm" id="copyLink">Salin</button></div>
+      <div class="row">
+        <input class="input pin" id="pin" type="password" placeholder="PIN admin" autocomplete="current-password">
+        <button class="btn btn--primary" id="save" disabled>Simpan</button>
+      </div>
+      <div class="row">
+        <button class="btn btn--sm" id="revert" title="Buang perubahan yang belum disimpan">Batalkan perubahan</button>
+        <button class="btn btn--sm" id="reset" title="Kembali ke desain awal (belum tersimpan sampai klik Simpan)">Reset ke awal</button>
+      </div>
+      <div class="status" id="status">Memuat…</div>
+    </div>
+
+    <div class="scroll">
+      <p class="notice" id="setupNotice" hidden>Belum terhubung. Isi <code>themeUrl</code> di <code>js/config.js</code> dengan URL Apps Script tema (lihat panduan). Kamu tetap bisa mencoba di preview, tapi belum bisa menyimpan.</p>
+
+      <details open>
+        <summary>Campaign & data</summary>
+        <div class="section">
+          <label class="field">Nama campaign (hanya untuk dashboard) <input class="input" data-key="campaignName" placeholder="misal: Holiday Sale"></label>
+          <label class="field">Link data (Apps Script /exec atau Google Sheet)
+            <input class="input" data-key="dataUrl" id="dataUrl" placeholder="https://script.google.com/macros/s/…/exec">
+          </label>
+          <p class="hint" id="dataHint">Kosongkan untuk campaign utama = pakai link di js/config.js. Untuk campaign lain, kosong = data demo.</p>
+          <label class="field">Hadiah <input class="input" data-key="prizeName" data-cfg="prizeName"></label>
+          <label class="field">Minimum belanja (Rp) <input class="input" data-key="minSpend" inputmode="numeric" placeholder="50000000"></label>
+          <button class="btn btn--sm btn--danger" id="deleteCampaign" hidden>Hapus campaign ini</button>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Warna</summary>
+        <div class="section">
+          <div class="presets" id="presets"></div>
+          <div class="colors" id="colors"></div>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Gambar</summary>
+        <div class="section" id="images">
+          <p class="hint">Upload gambar, atau tempel link (link Google Drive juga bisa). Kosongkan untuk memakai gambar awal. PNG transparan paling bagus.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Font</summary>
+        <div class="section">
+          <label class="field">Font judul & nama
+            <input class="input" data-key="font_display" list="fontsDisplay" placeholder="Font brand (bawaan)">
+          </label>
+          <label class="field">Font teks & angka
+            <input class="input" data-key="font_body" list="fontsBody" placeholder="Font brand (bawaan)">
+          </label>
+          <p class="hint">Pilih dari daftar, atau ketik nama font apa saja dari <a href="https://fonts.google.com" target="_blank" rel="noopener">fonts.google.com</a>. Untuk font sendiri, upload file-nya ke folder <code>fonts/</code> di GitHub lalu tulis misalnya <code>fonts/NamaFont.woff2</code>. Kosongkan untuk font brand.</p>
+          <datalist id="fontsDisplay"></datalist>
+          <datalist id="fontsBody"></datalist>
+        </div>
+      </details>
+
+      <details>
+        <summary>Teks</summary>
+        <div class="section">
+          <label class="field">Judul besar <input class="input" data-key="headline" data-cfg="headline"></label>
+          <label class="field">Sub-judul <input class="input" data-key="campaignTitle" data-cfg="campaignTitle"></label>
+          <label class="field">Periode <input class="input" data-key="campaignPeriod" data-cfg="campaignPeriod"></label>
+          <div class="colors" style="grid-template-columns:1fr 70px 1fr">
+            <label class="field">Badge atas <input class="input" data-key="badge_top" placeholder="For"></label>
+            <label class="field">Angka <input class="input" data-key="badge_number" placeholder="3"></label>
+            <label class="field">Badge bawah <input class="input" data-key="badge_bottom" placeholder="Winners"></label>
+          </div>
+          <label class="field">Catatan di paling bawah <textarea class="input" data-key="footerNote" data-cfg="footerNote"></textarea></label>
+          <p class="hint">Kosongkan untuk memakai teks awal.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Tampilan</summary>
+        <div class="section">
+          <div class="toggle">Bentuk bunga di belakang hadiah <label class="switch"><input type="checkbox" data-toggle="show_flowers" checked><b></b></label></div>
+          <div class="toggle">Badge "For 3 Winners" <label class="switch"><input type="checkbox" data-toggle="show_badge" checked><b></b></label></div>
+          <div class="toggle">Strip ikon di bawah <label class="switch"><input type="checkbox" data-toggle="show_icons" checked><b></b></label></div>
+        </div>
+      </details>
+    </div>
+  </aside>
+
+  <!-- ============ LIVE PREVIEW ============ -->
+  <section class="preview">
+    <div class="preview__bar">
+      <div class="seg" id="device">
+        <button data-w="1440" data-h="900" class="on">Desktop</button>
+        <button data-w="1920" data-h="1080" data-q="?mode=present">TV</button>
+        <button data-w="390" data-h="844">HP</button>
+      </div>
+      <a href="index.html" target="_blank" rel="noopener">Buka website ↗</a>
+    </div>
+    <div class="stage" id="stage">
+      <div class="frame-wrap" id="wrap"><iframe id="frame" title="Preview website" src="index.html"></iframe></div>
+    </div>
+  </section>
+</div>
+
+<script src="js/config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var CFG = window.LEADERBOARD_CONFIG || {};
+  var URL_ = (CFG.themeUrl || "").trim();
+  var $ = function (s, el) { return (el || document).querySelector(s); };
+  var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+
+  /* ---------- the design's starting values ---------- */
+  var DEFAULT_COLORS = {
+    color_background: "#F2ECE0", color_text: "#563643", color_accent: "#AD9676",
+    color_card1: "#563643", color_card2: "#AD9676", color_card3: "#C3D9E7",
+    color_flower: "#E4D8C4", color_flower2: "#DDCFB8"
+  };
+  var COLOR_LABELS = {
+    color_background: "Latar belakang", color_text: "Teks utama", color_accent: "Aksen",
+    color_card1: "Kartu #1", color_card2: "Kartu #2", color_card3: "Kartu #3",
+    color_flower: "Bunga besar", color_flower2: "Bunga kecil"
+  };
+  var PRESETS = [
+    { name: "Original", c: DEFAULT_COLORS },
+    { name: "Sage", c: { color_background: "#EEF0E6", color_text: "#2F3B2E", color_accent: "#8A9A6B", color_card1: "#2F3B2E", color_card2: "#8A9A6B", color_card3: "#D9E3C7", color_flower: "#DDE3CF", color_flower2: "#CFD8BC" } },
+    { name: "Rose", c: { color_background: "#F7ECEA", color_text: "#5A2A35", color_accent: "#C98A8F", color_card1: "#5A2A35", color_card2: "#C98A8F", color_card3: "#F1D3CF", color_flower: "#F0DAD5", color_flower2: "#E8C9C3" } },
+    { name: "Ocean", c: { color_background: "#ECF1F4", color_text: "#1F3447", color_accent: "#6E8FA8", color_card1: "#1F3447", color_card2: "#6E8FA8", color_card3: "#CFE0EA", color_flower: "#D9E5EC", color_flower2: "#C7D8E2" } },
+    { name: "Midnight", c: { color_background: "#1E1A1D", color_text: "#F1E9DD", color_accent: "#C8A97E", color_card1: "#3A2A33", color_card2: "#C8A97E", color_card3: "#4B5B66", color_flower: "#2C2529", color_flower2: "#3A3035" } }
+  ];
+  var IMAGES = [
+    { key: "prize", title: "Gambar hadiah (utama)", hint: "Gambar terbesar di halaman." },
+    { key: "logo", title: "Logo (kiri atas)", hint: "" },
+    { key: "icons", title: "Ikon (strip bawah & efek)", hint: "5 ikon berjajar dengan jarak sama, seperti file awal." },
+    { key: "background", title: "Background (opsional)", hint: "Menutupi seluruh latar. Kosongkan untuk warna polos." }
+  ];
+  var FONTS_DISPLAY = ["Playfair Display", "Bodoni Moda", "Cormorant Garamond", "DM Serif Display", "Libre Caslon Display", "Italiana", "Prata", "Marcellus", "Cinzel", "Oswald", "Antonio", "Bebas Neue"];
+  var FONTS_BODY = ["Kedebideri", "Jost", "Montserrat", "Poppins", "Inter", "DM Sans", "Manrope", "Plus Jakarta Sans", "Outfit", "Lato", "Nunito Sans", "Work Sans"];
+
+  var saved = {};      // what's stored in Google Sheets
+  var campaign = new URLSearchParams(location.search).get("c") || "";   // "" = main campaign
+  var theme = {};      // what's in the form right now
+
+  /* ---------- build the form ---------- */
+  $("#presets").innerHTML = PRESETS.map(function (p, i) {
+    return '<button class="preset" data-preset="' + i + '"><i>' + ["color_background", "color_card1", "color_accent", "color_card3"].map(function (k) {
+      return '<b style="background:' + p.c[k] + '"></b>'; }).join("") + "</i>" + p.name + "</button>";
+  }).join("");
+  $("#colors").innerHTML = Object.keys(DEFAULT_COLORS).map(function (k) {
+    return '<div class="color"><input type="color" data-color="' + k + '" aria-label="' + COLOR_LABELS[k] + '">' +
+      '<div><span>' + COLOR_LABELS[k] + '</span><input type="text" data-hex="' + k + '" maxlength="7" spellcheck="false"></div></div>';
+  }).join("");
+  $("#images").insertAdjacentHTML("beforeend", IMAGES.map(function (im) {
+    return '<div class="img"><div class="thumb" data-thumb="' + im.key + '"></div><div class="meta">' +
+      '<span class="title">' + im.title + "</span>" +
+      (im.hint ? '<span class="hint" style="margin:0">' + im.hint + "</span>" : "") +
+      '<input class="input" data-key="' + im.key + '" placeholder="Gambar awal">' +
+      '<div class="row"><label class="btn btn--sm file">Upload<input type="file" accept="image/*" data-upload="' + im.key + '"></label>' +
+      '<button class="btn btn--sm" data-clear="' + im.key + '">Pakai awal</button></div></div></div>';
+  }).join(""));
+  $("#fontsDisplay").innerHTML = FONTS_DISPLAY.map(function (f) { return '<option value="' + f + '">'; }).join("");
+  $("#fontsBody").innerHTML = FONTS_BODY.map(function (f) { return '<option value="' + f + '">'; }).join("");
+  $$("[data-cfg]").forEach(function (el) { el.placeholder = CFG[el.dataset.cfg] || ""; });
+
+  /* ---------- form <-> theme ---------- */
+  function fill(t) {
+    theme = Object.assign({}, t);
+    Object.keys(DEFAULT_COLORS).forEach(function (k) {
+      var v = /^#[0-9a-f]{6}$/i.test(theme[k] || "") ? theme[k] : DEFAULT_COLORS[k];
+      $('[data-color="' + k + '"]').value = v;
+      $('[data-hex="' + k + '"]').value = v.toUpperCase();
+    });
+    $$("[data-key]").forEach(function (el) { el.value = theme[el.dataset.key] || ""; });
+    $$("[data-toggle]").forEach(function (el) { el.checked = !/^(no|tidak|false|0|off)$/i.test(theme[el.dataset.toggle] || ""); });
+    IMAGES.forEach(function (im) { thumb(im.key); });
+    changed(false);
+  }
+
+  function collect() {
+    var t = {};
+    Object.keys(DEFAULT_COLORS).forEach(function (k) { t[k] = $('[data-color="' + k + '"]').value.toUpperCase(); });
+    $$("[data-key]").forEach(function (el) { t[el.dataset.key] = el.value.trim(); });
+    $$("[data-toggle]").forEach(function (el) { t[el.dataset.toggle] = el.checked ? "yes" : "no"; });
+    return t;
+  }
+
+  function imgUrl(v) {
+    var m = String(v || "").match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
+    return m ? "https://lh3.googleusercontent.com/d/" + m[1] : v;
+  }
+  function thumb(key) {
+    var v = ($('[data-key="' + key + '"]').value || "").trim() || (CFG.assets || {})[key] || "";
+    var el = $('[data-thumb="' + key + '"]');
+    el.style.backgroundImage = v ? 'url("' + imgUrl(v).replace(/"/g, "") + '")' : "";
+    el.classList.toggle("has", !!v);
+  }
+
+  var previewTimer;
+  function changed(markDirty) {
+    theme = collect();
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(sendPreview, 120);
+    var dirty = JSON.stringify(theme) !== JSON.stringify(normalize(saved));
+    $("#save").disabled = !URL_ || !dirty;
+    if (markDirty !== false) status(dirty ? '<span class="dirty-dot"></span>Ada perubahan yang belum disimpan' : "Semua tersimpan", "");
+  }
+  // the saved theme as the form would show it (so "dirty" compares like with like)
+  function normalize(t) {
+    var keep = theme; fill_silent(t); var n = collect(); fill_silent(keep); return n;
+  }
+  function fill_silent(t) {
+    Object.keys(DEFAULT_COLORS).forEach(function (k) {
+      var v = /^#[0-9a-f]{6}$/i.test((t || {})[k] || "") ? t[k] : DEFAULT_COLORS[k];
+      $('[data-color="' + k + '"]').value = v;
+    });
+    $$("[data-key]").forEach(function (el) { el.value = (t || {})[el.dataset.key] || ""; });
+    $$("[data-toggle]").forEach(function (el) { el.checked = !/^(no|tidak|false|0|off)$/i.test((t || {})[el.dataset.toggle] || ""); });
+  }
+
+  function sendPreview() {
+    var w = $("#frame").contentWindow;
+    if (w) w.postMessage({ type: "leaderboard-theme", theme: theme }, location.origin);
+  }
+
+  function status(html, cls) { var s = $("#status"); s.innerHTML = html; s.className = "status " + (cls || ""); }
+
+  /* ---------- events ---------- */
+  $("#colors").addEventListener("input", function (e) {
+    var k = e.target.dataset.color || e.target.dataset.hex;
+    if (!k) return;
+    if (e.target.dataset.color) $('[data-hex="' + k + '"]').value = e.target.value.toUpperCase();
+    else {
+      var v = e.target.value.trim(); if (v && v[0] !== "#") v = "#" + v;
+      if (/^#[0-9a-f]{6}$/i.test(v)) $('[data-color="' + k + '"]').value = v; else return;
+    }
+    changed();
+  });
+  $("#presets").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-preset]"); if (!b) return;
+    var c = PRESETS[+b.dataset.preset].c;
+    Object.keys(c).forEach(function (k) { $('[data-color="' + k + '"]').value = c[k]; $('[data-hex="' + k + '"]').value = c[k].toUpperCase(); });
+    changed();
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target.dataset.key) { if (IMAGES.some(function (i) { return i.key === e.target.dataset.key; })) thumb(e.target.dataset.key); changed(); }
+  });
+  document.addEventListener("change", function (e) { if (e.target.dataset.toggle) changed(); });
+  document.addEventListener("click", function (e) {
+    var c = e.target.closest("[data-clear]"); if (!c) return;
+    $('[data-key="' + c.dataset.clear + '"]').value = ""; thumb(c.dataset.clear); changed();
+  });
+
+  $("#frame").addEventListener("load", function () { setTimeout(sendPreview, 300); });
+
+  // PIN is remembered only until the tab is closed
+  try { $("#pin").value = sessionStorage.getItem("theme-pin") || ""; } catch (e) {}
+  $("#pin").addEventListener("input", function () { try { sessionStorage.setItem("theme-pin", $("#pin").value); } catch (e) {} });
+
+  function post(payload) {
+    payload.pin = $("#pin").value.trim();
+    if (!payload.pin) return Promise.reject(new Error("Isi PIN admin dulu"));
+    // text/plain body keeps this a "simple" request that Apps Script accepts
+    return fetch(URL_, { method: "POST", body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || "Gagal"); return j; });
+  }
+
+  $("#save").addEventListener("click", function () {
+    var btn = $("#save"); btn.disabled = true; status("Menyimpan…");
+    post({ action: "save", campaign: campaign, theme: collect() })
+      .then(function (j) { saved = j.theme || collect(); changed(false); status("Tersimpan. Website akan berubah dalam ±1 menit (atau saat di-refresh).", "ok"); refreshList(); })
+      .catch(function (err) { status("Gagal menyimpan: " + err.message, "err"); btn.disabled = false; });
+  });
+  $("#revert").addEventListener("click", function () { fill(saved); status("Perubahan dibatalkan"); });
+  $("#reset").addEventListener("click", function () {
+    fill({}); changed();
+    status('<span class="dirty-dot"></span>Kembali ke desain awal. Klik Simpan untuk menerapkan.');
+  });
+
+  /* image upload: resized in the browser to max 2400px so it stays HD but light */
+  $("#images").addEventListener("change", function (e) {
+    var key = e.target.dataset.upload, file = e.target.files && e.target.files[0];
+    if (!key || !file) return;
+    e.target.value = "";
+    if (!URL_) { status("Upload butuh themeUrl di js/config.js", "err"); return; }
+    status("Mengupload " + file.name + "…");
+    prepare(file).then(function (blob) {
+      return toBase64(blob).then(function (data) {
+        return post({ action: "upload", name: file.name, mimeType: blob.type, data: data });
+      });
+    }).then(function (j) {
+      $('[data-key="' + key + '"]').value = j.url; thumb(key); changed();
+      status('<span class="dirty-dot"></span>Gambar terupload. Klik Simpan untuk menerapkan.');
+    }).catch(function (err) { status("Upload gagal: " + err.message, "err"); });
+  });
+
+  function prepare(file) {
+    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) return Promise.resolve(file);
+    return new Promise(function (res) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(u);
+        var max = 2400, w = img.naturalWidth, h = img.naturalHeight;
+        if (w <= max && h <= max) return res(file);
+        var s = max / Math.max(w, h), c = document.createElement("canvas");
+        c.width = Math.round(w * s); c.height = Math.round(h * s);
+        var ctx = c.getContext("2d"); ctx.imageSmoothingQuality = "high"; ctx.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { res(b || file); }, file.type === "image/jpeg" ? "image/jpeg" : "image/png", .92);
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); res(file); };
+      img.src = u;
+    });
+  }
+  function toBase64(blob) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(",")[1]); };
+      r.onerror = rej; r.readAsDataURL(blob);
+    });
+  }
+
+  /* ---------- preview device sizes ---------- */
+  var dev = { w: 1440, h: 900, q: "" };
+  function layout() {
+    var st = $("#stage"), pad = 40;
+    var s = Math.min((st.clientWidth - pad) / dev.w, (st.clientHeight - pad) / dev.h, 1);
+    if (!isFinite(s) || s <= 0) s = .5;
+    var f = $("#frame");
+    f.style.width = dev.w + "px"; f.style.height = dev.h + "px"; f.style.transform = "scale(" + s + ")";
+    $("#wrap").style.width = dev.w * s + "px"; $("#wrap").style.height = dev.h * s + "px";
+  }
+  $("#device").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    $$("#device button").forEach(function (x) { x.classList.toggle("on", x === b); });
+    var q = b.dataset.q || "";
+    var reload = q !== dev.q;
+    dev = { w: +b.dataset.w, h: +b.dataset.h, q: q };
+    layout();
+    if (reload) $("#frame").src = pageUrl(q);
+  });
+  window.addEventListener("resize", layout);
+  layout();
+
+  window.addEventListener("beforeunload", function (e) { if (!$("#save").disabled) { e.preventDefault(); e.returnValue = ""; } });
+
+  /* ---------- campaigns ---------- */
+  function pageUrl(extra) {
+    var q = [];
+    if (campaign) q.push("c=" + encodeURIComponent(campaign));
+    if (extra) q.push(extra.replace(/^\?/, ""));
+    return "index.html" + (q.length ? "?" + q.join("&") : "");
+  }
+  function showLink() {
+    var u = pageUrl("");
+    $("#campLink").href = u;
+    $("#campLink").textContent = new URL(u, location.href).href.replace(/^https?:\/\//, "");
+    $("#deleteCampaign").hidden = !campaign;
+    $("#dataUrl").placeholder = campaign ? "https://script.google.com/macros/s/…/exec" : ((CFG.appsScriptUrl || CFG.sheetUrl || "").trim() || "https://script.google.com/macros/s/…/exec");
+    $("#dataHint").textContent = campaign
+      ? "Link data khusus campaign ini. Kosong = data demo."
+      : "Kosong = pakai link di js/config.js.";
+  }
+  function slugify(n) { return String(n || "").toLowerCase().trim().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40); }
+
+  function refreshList() {
+    if (!URL_) return Promise.resolve();
+    return fetch(URL_ + (URL_.indexOf("?") > -1 ? "&" : "?") + "list=1&_cb=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var list = j.campaigns || [{ slug: "", name: "Campaign utama" }];
+        if (!list.some(function (c) { return c.slug === campaign; })) list.push({ slug: campaign, name: campaign + " (belum disimpan)" });
+        $("#campaign").innerHTML = list.map(function (c) {
+          return '<option value="' + c.slug + '">' + String(c.name).replace(/</g, "&lt;") + (c.slug ? "  ·  ?c=" + c.slug : "") + "</option>";
+        }).join("");
+        $("#campaign").value = campaign;
+      })
+      .catch(function () {});
+  }
+
+  function loadCampaign() {
+    showLink();
+    $("#frame").src = pageUrl(dev.q);
+    history.replaceState(null, "", campaign ? "?c=" + encodeURIComponent(campaign) : location.pathname);
+    if (!URL_) { fill({}); return; }
+    status("Memuat…");
+    return fetch(URL_ + (URL_.indexOf("?") > -1 ? "&" : "?") + "campaign=" + encodeURIComponent(campaign) + "&_cb=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { saved = j.theme || {}; fill(saved); status("Campaign dimuat" + (j.updatedAt ? " · terakhir disimpan " + new Date(j.updatedAt).toLocaleString("id-ID") : ""), "ok"); })
+      .catch(function (err) { fill({}); status("Tidak bisa memuat: " + err.message, "err"); });
+  }
+
+  $("#campaign").addEventListener("change", function () {
+    if (!$("#save").disabled && !confirm("Ada perubahan yang belum disimpan. Pindah campaign dan buang perubahan?")) { $("#campaign").value = campaign; return; }
+    campaign = $("#campaign").value;
+    loadCampaign();
+  });
+
+  $("#newCampaign").addEventListener("click", function () {
+    if (!URL_) { status("Butuh themeUrl di js/config.js", "err"); return; }
+    var name = prompt("Nama campaign baru (misal: Holiday Sale)\nDesain sekarang akan disalin, lalu bisa kamu ubah.");
+    if (!name) return;
+    var slug = slugify(name);
+    if (!slug) { status("Nama campaign tidak valid", "err"); return; }
+    var t = collect();
+    t.campaignName = name; t.dataUrl = "";
+    status("Membuat campaign…");
+    post({ action: "create", campaign: slug, theme: t })
+      .then(function () {
+        campaign = slug;
+        return refreshList().then(loadCampaign);
+      })
+      .then(function () { status("Campaign dibuat. Isi link data & hadiahnya, lalu Simpan.", "ok"); })
+      .catch(function (err) { status("Gagal: " + err.message, "err"); });
+  });
+
+  $("#deleteCampaign").addEventListener("click", function () {
+    if (!campaign || !confirm('Hapus campaign "' + campaign + '"? Link-nya tidak akan bisa dipakai lagi.')) return;
+    post({ action: "delete", campaign: campaign })
+      .then(function () { campaign = ""; return refreshList().then(loadCampaign); })
+      .then(function () { status("Campaign dihapus", "ok"); })
+      .catch(function (err) { status("Gagal: " + err.message, "err"); });
+  });
+
+  $("#copyLink").addEventListener("click", function () {
+    var u = $("#campLink").href;
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject())
+      .then(function () { status("Link disalin: " + u, "ok"); }, function () { prompt("Salin link ini:", u); });
+  });
+
+  /* ---------- start ---------- */
+  if (!URL_) {
+    $("#setupNotice").hidden = false;
+    showLink(); fill({}); status("Belum terhubung ke Google Sheet", "err");
+  } else {
+    refreshList();
+    loadCampaign();
+  }
+})();
+</script>
+</body>
+</html>

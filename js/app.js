@@ -239,6 +239,7 @@
   function load(manual) {
     if (state.loading) return;
     state.loading = true;
+    var token = state.srcToken = (state.srcToken || 0) + 1;
     var apps = (CFG.appsScriptUrl || "").trim();
     state.sourceUpdatedAt = null;
     var url = apps || toCsvUrl(CFG.sheetUrl);
@@ -253,6 +254,7 @@
 
     job
       .then(function (table) {
+        if (token !== state.srcToken) return; // the data source changed meanwhile
         var ranked = toRanked(table);
         if (!ranked.length) throw new Error("No rows found. Check the column names.");
         update(ranked);
@@ -653,6 +655,18 @@
   bind();
   if (urlMode === "present") setPresent(true);
   autoScroll.start();
-  load(false);
-  schedule();
+  // wait (briefly) for the campaign theme, which may set a different data link
+  var ready = window.LeaderboardThemeReady || Promise.resolve();
+  var started = false;
+  function start() { if (started) return; started = true; load(false); schedule(); }
+  ready.then(start, start);
+  setTimeout(start, 4500);
+
+  // the dashboard / theme switched this page to another data link
+  window.addEventListener("leaderboard:source-changed", function () {
+    state.rows = []; state.prevRanks = null; state.moves = {}; state.first = true; state.openKey = null;
+    state.loading = false; state.srcToken = (state.srcToken || 0) + 1;
+    $("#boardList").innerHTML = "";
+    if (started) load(false); else start();
+  });
 })();

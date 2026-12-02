@@ -15,7 +15,7 @@ window.LEADERBOARD_CONFIG = {
   /* 1b) OR: already using Google Apps Script? Paste your web app URL here
         (ends with /exec). When this is filled in, it is used instead of
         sheetUrl. See apps-script/Code.gs for a ready-made script. */
-  appsScriptUrl: "https://script.google.com/macros/s/AKfycbylb2RHtZFU8CNrgADDaAQLWlbr7aV8vm5c6vcO0TFdKIr5JLlM7ZSRiwjbOfxnYUxo/exec",
+  appsScriptUrl: "https://script.google.com/macros/s/AKfycbwyu-3fW1prVOQds9AHRN0esU0QHI41QZSltV_39zkmgMmuzwdqZmi3j4tHfjKsJb0k/exec",
 themeUrl: "LINK_EXEC_THEME",
 
   /* 2) How often to re-read the sheet, in seconds. */
